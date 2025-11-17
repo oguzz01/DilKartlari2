@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kelime Kartları ile Dil Öğrenme</title>
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin:0; padding:0; background:#f0f4f8; color:#333; }
+header { background: linear-gradient(90deg,#00bcd4,#673ab7); color:white; padding:25px 0; text-align:center; font-size:24px; font-weight:bold; letter-spacing:1px; box-shadow:0 4px 6px rgba(0,0,0,0.1);}
+nav { background:#333; overflow:hidden; }
+nav a { float:left; display:block; color:white; text-align:center; padding:14px 20px; text-decoration:none; transition: background 0.3s; }
+nav a:hover { background:#00bcd4; color:white; }
+section { padding:25px 20px; display:none; text-align:center;}
+section.active { display:block; }
+footer { text-align:center; padding:15px; background:#333; color:white; }
+input[type=text] { padding:10px; width:250px; border-radius:8px; border:1px solid #ccc; margin-right:10px; font-size:16px; }
+button { padding:10px 15px; border-radius:8px; border:none; background:#00bcd4; color:white; font-weight:bold; cursor:pointer; transition: background 0.3s; }
+button:hover { background:#0097a7; }
+ul { list-style:none; padding:10px; border-radius:10px; background:#fff; margin-top:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); min-height:60px; max-height:200px; overflow-y:auto; }
+li { padding:8px 10px; margin:5px 0; background:#e0f7fa; border-radius:6px; display:flex; justify-content:space-between; align-items:center; transition:transform 0.2s, background 0.2s; }
+li:hover { transform:translateX(5px); background:#b2ebf2; cursor:grab;}
+li.dragging { opacity:0.5; }
+li button { 
+    padding:3px 6px; 
+    margin-left:8px; 
+    background:#81d4fa; 
+    border-radius:5px;
+    border:none;
+    color:white;
+    cursor:pointer;
+    font-size:12px;
+    transition: background 0.3s;
+}
+li button:hover { background:#4fc3f7; }
+h3 { cursor:pointer; display:inline-block; margin-right:20px; }
+#kart, #tekrarKart { 
+    width:320px; 
+    height:180px; 
+    border-radius:15px; 
+    display:flex; 
+    justify-content:center; 
+    align-items:center; 
+    font-size:26px; 
+    margin:20px auto; 
+    text-align:center; 
+    background-color:#fff; 
+    box-shadow:0 6px 15px rgba(0,0,0,0.2); 
+    transition: background 0.5s, transform 0.3s, opacity 0.5s; 
+    opacity:1; 
+}
+.kart-buttons { text-align:center; margin-top:10px; }
+.kart-buttons button { margin:0 10px; }
+
+@keyframes kartOgrendimParlama {
+    0% { box-shadow:0 0 0 rgba(76,175,80,0); transform:scale(1); }
+    50% { box-shadow:0 0 20px rgba(76,175,80,0.8); transform:scale(1.05); }
+    100% { box-shadow:0 0 0 rgba(76,175,80,0); transform:scale(1); }
+}
+.kart-ogrenildi {
+    animation: kartOgrendimParlama 0.8s ease;
+}
+
+@media(max-width:600px){
+    nav a { float:none; width:100%; text-align:left; padding-left:15px; }
+    input[type=text] { width:70%; margin-bottom:10px; }
+    #kart, #tekrarKart { width:90%; height:150px; font-size:22px; }
+}
+</style>
+</head>
+<body>
+
+<header>Kelime Kartları ile Dil Öğrenme</header>
+
+<nav>
+<a href="#" onclick="showSection('dil')">Dil Öğrenme</a>
+<a href="#" onclick="showSection('kartlar')">Kelime Kartları</a>
+<a href="#" onclick="showSection('tekrar')">Öğrendiklerimi Tekrar Et</a>
+</nav>
+
+<section id="dil" class="active">
+<h2>Yeni Kelime Ekle</h2>
+<div style="margin-top:15px;">
+<input type="text" id="kelimeInput" placeholder="Kelimeyi yaz...">
+<button onclick="ekleKelime()">Ekle</button>
+</div>
+<div style="margin-top:25px; width:90%; max-width:500px; margin-left:auto;margin-right:auto;">
+<h3 onclick="toggleList('ogrenilmekte')">
+Öğrenilmekte Olan Kelimeler (<span id="ogrenilmekteSayisi">0</span>)
+</h3>
+<h3 onclick="toggleList('ogrenilen')">
+Öğrenilen Kelimeler (<span id="ogrenilenSayisi">0</span>)
+</h3>
+<ul id="ogrenilmekte"></ul>
+<ul id="ogrenilen"></ul>
+</div>
+</section>
+
+<section id="kartlar">
+<h2>Kelime Kartları</h2>
+<div id="kart">Burada kelime görünecek</div>
+<div class="kart-buttons">
+<button onclick="oncekiKart()">Önceki</button>
+<button onclick="ogrendim()">Öğrendim</button>
+<button onclick="sonrakiKart()">Sonraki</button>
+</div>
+<p style="text-align:center;">← → yön tuşlarıyla kartlar arasında geçiş yapabilirsin.</p>
+</section>
+
+<section id="tekrar">
+<h2>Öğrendiklerini Tekrar Et</h2>
+<div id="tekrarKart">Tekrar için hazır!</div>
+<div class="kart-buttons">
+<button onclick="oncekiTekrarKart()">Önceki</button>
+<button onclick="sonrakiTekrarKart()">Sonraki</button>
+</div>
+<p style="text-align:center;">Bir turda en fazla 20 kelime sorulur.</p>
+</section>
+
+<footer>&copy; 2025 Oguz. Tüm hakları saklıdır.</footer>
+
+<script>
+function showSection(id){
+    document.querySelectorAll('section').forEach(sec => sec.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if(id === 'tekrar') startTekrarTuru();
+}
+
+function toggleList(id){
+    const ul=document.getElementById(id);
+    ul.style.display=(ul.style.display==="none"||ul.style.display==="")?"block":"none";
+}
+
+function ekleKelime(){
+    const input=document.getElementById('kelimeInput');
+    const kelime=input.value.trim();
+    if(kelime!==""){
+        addToList(kelime,'ogrenilmekte');
+        let kelimeler=JSON.parse(localStorage.getItem('ogrenilmekte')||'[]');
+        kelimeler.push(kelime);
+        localStorage.setItem('ogrenilmekte',JSON.stringify(kelimeler));
+        input.value="";
+        refreshLists();
+        createRandomOrder();
+        updateKart();
+    }
+}
+
+document.getElementById('kelimeInput').addEventListener('keydown', function(e){
+    if(e.key==="Enter"){ ekleKelime(); }
+});
+
+function addToList(kelime,ulId){
+    const ul=document.getElementById(ulId);
+    const li=document.createElement('li');
+    li.textContent=kelime;
+
+    const btnMove=document.createElement('button');
+    if(ulId==='ogrenilmekte'){
+        btnMove.textContent="→";
+        btnMove.title="Öğrenilenlere taşı";
+        btnMove.onclick=()=>tasiyici(kelime,'ogrenilmekte','ogrenilen');
+    } else {
+        btnMove.textContent="←";
+        btnMove.title="Öğrenilmekte olanlara taşı";
+        btnMove.onclick=()=>tasiyici(kelime,'ogrenilen','ogrenilmekte');
+    }
+
+    const btnDelete=document.createElement('button');
+    btnDelete.textContent="✕";
+    btnDelete.title="Sil";
+    btnDelete.onclick=()=>silKelime(kelime,ulId);
+
+    li.appendChild(btnMove);
+    li.appendChild(btnDelete);
+    ul.appendChild(li);
+}
+
+function tasiyici(kelime,fromId,toId){
+    let fromLS=JSON.parse(localStorage.getItem(fromId)||'[]');
+    fromLS=fromLS.filter(k=>k!==kelime);
+    localStorage.setItem(fromId,JSON.stringify(fromLS));
+    let toLS=JSON.parse(localStorage.getItem(toId)||'[]');
+    toLS.push(kelime);
+    localStorage.setItem(toId,JSON.stringify(toLS));
+    refreshLists();
+    createRandomOrder();
+    updateKart();
+}
+
+function silKelime(kelime,ulId){
+    let ls=JSON.parse(localStorage.getItem(ulId)||'[]');
+    ls=ls.filter(k=>k!==kelime);
+    localStorage.setItem(ulId,JSON.stringify(ls));
+    refreshLists();
+    createRandomOrder();
+    updateKart();
+}
+
+function refreshLists(){
+    ['ogrenilmekte','ogrenilen'].forEach(id=>{
+        const ul=document.getElementById(id);
+        ul.innerHTML='';
+        const kelimeler = JSON.parse(localStorage.getItem(id)||'[]');
+        kelimeler.forEach(k=>addToList(k,id));
+        document.getElementById(id+'Sayisi').textContent = kelimeler.length;
+    });
+}
+
+let kartIndex=0;
+let kartOrder=[];
+
+function createRandomOrder(){
+    const kelimeler=JSON.parse(localStorage.getItem('ogrenilmekte')||'[]');
+    kartOrder=kelimeler.slice();
+    shuffleArray(kartOrder);
+    kartIndex=0;
+}
+
+function shuffleArray(array){
+    for(let i=array.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [array[i],array[j]]=[array[j],array[i]];
+    }
+}
+
+function updateKart(){
+    const kart=document.getElementById('kart');
+    if(kartOrder.length>0){
+        if(kartIndex>=kartOrder.length){ createRandomOrder(); }
+        kart.style.opacity=0;
+        setTimeout(()=>{
+            kart.textContent=kartOrder[kartIndex];
+            kart.style.backgroundColor=getRandomColor();
+            kart.style.opacity=1;
+        },250);
+    } else {
+        kart.textContent="Burada kelime görünecek";
+        kart.style.backgroundColor='white';
+    }
+}
+
+function getRandomColor(){
+    const colors=['#FFCDD2','#C8E6C9','#BBDEFB','#FFF9C4','#D1C4E9','#FFECB3','#B2DFDB','#F8BBD0'];
+    return colors[Math.floor(Math.random()*colors.length)];
+}
+
+function sonrakiKart(){ if(kartOrder.length>0){ kartIndex=(kartIndex+1)%kartOrder.length; updateKart(); } }
+function oncekiKart(){ if(kartOrder.length>0){ kartIndex=(kartIndex-1+kartOrder.length)%kartOrder.length; updateKart(); } }
+
+function ogrendim(){
+    const kart=document.getElementById('kart');
+    if(kartOrder.length>0){
+        const kelime = kartOrder[kartIndex];
+        kart.classList.add('kart-ogrenildi');
+        setTimeout(()=>{
+            kart.classList.remove('kart-ogrenildi');
+            tasiyici(kelime, 'ogrenilmekte', 'ogrenilen');
+            createRandomOrder();
+            updateKart();
+        },800);
+    }
+}
+
+let tekrarOrder=[];
+let tekrarIndex=0;
+
+function startTekrarTuru(){
+    const kelimeler = JSON.parse(localStorage.getItem('ogrenilen') || '[]');
+    if(kelimeler.length === 0){
+        document.getElementById('tekrarKart').textContent = "Henüz öğrenilen kelimen yok!";
+        return;
+    }
+    shuffleArray(kelimeler);
+    tekrarOrder = kelimeler.slice(0, Math.min(20, kelimeler.length));
+    tekrarIndex = 0;
+    updateTekrarKart();
+}
+
+function updateTekrarKart(){
+    const kart = document.getElementById('tekrarKart');
+    if(tekrarOrder.length === 0){
+        kart.textContent = "Henüz tekrar edilecek kelime yok.";
+        return;
+    }
+    if(tekrarIndex >= tekrarOrder.length){
+        kart.textContent = "🎉 Tur bitti!";
+        return;
+    }
+    kart.style.opacity=0;
+    setTimeout(()=>{
+        kart.textContent = tekrarOrder[tekrarIndex];
+        kart.style.backgroundColor=getRandomColor();
+        kart.style.opacity=1;
+    },250);
+}
+
+function sonrakiTekrarKart(){
+    if(tekrarOrder.length>0){
+        tekrarIndex++;
+        updateTekrarKart();
+    }
+}
+
+function oncekiTekrarKart(){
+    if(tekrarOrder.length>0 && tekrarIndex>0){
+        tekrarIndex--;
+        updateTekrarKart();
+    }
+}
+
+document.addEventListener('keydown', function(event){
+    if(document.getElementById('kartlar').classList.contains('active')){
+        if(event.key === "ArrowRight"){ sonrakiKart(); }
+        if(event.key === "ArrowLeft"){ oncekiKart(); }
+    }
+    if(document.getElementById('tekrar').classList.contains('active')){
+        if(event.key === "ArrowRight"){ sonrakiTekrarKart(); }
+        if(event.key === "ArrowLeft"){ oncekiTekrarKart(); }
+    }
+});
+
+// 🔹 Sayfa yüklendiğinde kayıtlı kelimeleri göster
+window.onload = function() {
+    refreshLists();
+    createRandomOrder();
+    updateKart();
+};
+</script>
+
+</body>
+</html>
